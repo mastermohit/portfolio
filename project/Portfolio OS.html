@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfolio OS — Mohit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #080808;
+      --bg2:     #0d0d0d;
+      --bg3:     #131313;
+      --bg4:     #1a1a1a;
+      --border:  #222;
+      --border2: #2a2a2a;
+      --text:    #e2e2e2;
+      --text-dim:#888;
+      --text-faint:#444;
+      --accent:  #00ff88;
+      --accent2: #00d4ff;
+      --accent-dim: rgba(0,255,136,0.08);
+      --accent-glow: rgba(0,255,136,0.15);
+      --red:     #ff4466;
+      --yellow:  #ffcc00;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Space Grotesk', sans-serif;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+
+    #root { height: 100vh; display: flex; flex-direction: column; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* Boot screen */
+    #boot-screen {
+      position: fixed; inset: 0; background: #000; z-index: 9999;
+      display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+      padding: 60px 80px; font-family: var(--mono); font-size: 13px;
+      transition: opacity 0.6s ease;
+    }
+    #boot-screen.fade-out { opacity: 0; pointer-events: none; }
+    .boot-line { color: #00ff88; line-height: 1.8; opacity: 0; animation: bootReveal 0.05s forwards; }
+    .boot-line.dim { color: #555; }
+    .boot-line.white { color: #ccc; }
+    .boot-line.warn { color: #ffcc00; }
+    @keyframes bootReveal { to { opacity: 1; } }
+    .boot-cursor { display: inline-block; width: 8px; height: 14px; background: #00ff88; animation: blink 1s infinite; vertical-align: middle; margin-left: 4px; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* Tweaks panel */
+    #tweaks-panel {
+      position: fixed; bottom: 24px; right: 24px; z-index: 8000;
+      background: var(--bg3); border: 1px solid var(--border2);
+      border-radius: 12px; padding: 20px; width: 260px;
+      display: none; flex-direction: column; gap: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+      font-family: var(--mono); font-size: 11px;
+    }
+    #tweaks-panel.visible { display: flex; }
+    .tweak-title { color: var(--accent); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+    .tweak-group { display: flex; flex-direction: column; gap: 6px; }
+    .tweak-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tweak-btn {
+      padding: 4px 10px; border-radius: 4px; border: 1px solid var(--border2);
+      background: var(--bg4); color: var(--text-dim); cursor: pointer; font-family: var(--mono);
+      font-size: 10px; transition: all 0.15s;
+    }
+    .tweak-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tweak-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+    /* Noise overlay */
+    body::after {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 150px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Boot Screen -->
+<div id="boot-screen">
+  <div id="boot-lines"></div>
+</div>
+
+<div id="root"></div>
+<div id="tweaks-panel">
+  <div>
+    <div class="tweak-title">Color Theme</div>
+    <div class="tweak-row" id="tw-theme">
+      <button class="tweak-btn active" data-val="green">Green</button>
+      <button class="tweak-btn" data-val="blue">Blue</button>
+      <button class="tweak-btn" data-val="purple">Purple</button>
+      <button class="tweak-btn" data-val="amber">Amber</button>
+    </div>
+  </div>
+  <div>
+    <div class="tweak-title">Landing Style</div>
+    <div class="tweak-row" id="tw-landing">
+      <button class="tweak-btn active" data-val="boot">Boot Seq</button>
+      <button class="tweak-btn" data-val="ambient">Ambient</button>
+      <button class="tweak-btn" data-val="dashboard">Dashboard</button>
+    </div>
+  </div>
+  <div>
+    <div class="tweak-title">Nav Style</div>
+    <div class="tweak-row" id="tw-nav">
+      <button class="tweak-btn active" data-val="sidebar">Sidebar</button>
+      <button class="tweak-btn" data-val="dock">Dock</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="components/Sidebar.jsx"></script>
+<script type="text/babel" src="components/Home.jsx"></script>
+<script type="text/babel" src="components/About.jsx"></script>
+<script type="text/babel" src="components/Skills.jsx"></script>
+<script type="text/babel" src="components/Projects.jsx"></script>
+<script type="text/babel" src="components/Timeline.jsx"></script>
+<script type="text/babel" src="components/AIChat.jsx"></script>
+<script type="text/babel" src="components/Ideas.jsx"></script>
+<script type="text/babel" src="components/Agents.jsx"></script>
+<script type="text/babel" src="components/Memory.jsx"></script>
+<script type="text/babel" src="components/Contact.jsx"></script>
+<script type="text/babel" src="components/App.jsx"></script>
+
+<script>
+// ── Boot sequence ──────────────────────────────────────────────
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "theme": "amber",
+  "landing": "boot",
+  "nav": "sidebar"
+}/*EDITMODE-END*/;
+
+const themes = {
+  green:  { accent: '#00ff88', accent2: '#00d4ff', accentDim: 'rgba(0,255,136,0.08)', accentGlow: 'rgba(0,255,136,0.15)' },
+  blue:   { accent: '#4f8ef7', accent2: '#a78bfa', accentDim: 'rgba(79,142,247,0.08)', accentGlow: 'rgba(79,142,247,0.15)' },
+  purple: { accent: '#c084fc', accent2: '#f472b6', accentDim: 'rgba(192,132,252,0.08)', accentGlow: 'rgba(192,132,252,0.15)' },
+  amber:  { accent: '#fbbf24', accent2: '#fb923c', accentDim: 'rgba(251,191,36,0.08)', accentGlow: 'rgba(251,191,36,0.15)' },
+};
+
+function applyTheme(name) {
+  const t = themes[name] || themes.green;
+  const r = document.documentElement.style;
+  r.setProperty('--accent', t.accent);
+  r.setProperty('--accent2', t.accent2);
+  r.setProperty('--accent-dim', t.accentDim);
+  r.setProperty('--accent-glow', t.accentGlow);
+}
+
+// State shared with React via window
+window.__portfolio_tweaks = { ...TWEAK_DEFAULTS };
+window.__portfolio_tweaks_listeners = [];
+window.__set_tweak = function(key, val) {
+  window.__portfolio_tweaks[key] = val;
+  if (key === 'theme') applyTheme(val);
+  window.__portfolio_tweaks_listeners.forEach(fn => fn({...window.__portfolio_tweaks}));
+  window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { [key]: val } }, '*');
+};
+
+applyTheme(TWEAK_DEFAULTS.theme);
+
+// Tweaks panel wiring
+document.querySelectorAll('#tweaks-panel [data-val]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.closest('[id^="tw-"]');
+    const key = group.id.replace('tw-', '');
+    group.querySelectorAll('.tweak-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    window.__set_tweak(key, btn.dataset.val);
+  });
+});
+
+window.addEventListener('message', e => {
+  if (e.data?.type === '__activate_edit_mode') document.getElementById('tweaks-panel').classList.add('visible');
+  if (e.data?.type === '__deactivate_edit_mode') document.getElementById('tweaks-panel').classList.remove('visible');
+});
+window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+
+// ── Boot animation (only if landing === 'boot') ─────────────────
+const bootLines = [
+  { text: 'Portfolio OS v2.0.26 — initializing...', cls: '' },
+  { text: '──────────────────────────────────────', cls: 'dim' },
+  { text: '[  OK  ] Mounting identity kernel...', cls: 'white' },
+  { text: '[  OK  ] Loading skill registry...', cls: 'white' },
+  { text: '[  OK  ] Connecting to project layer...', cls: 'white' },
+  { text: '[  OK  ] Initializing AI context engine...', cls: 'white' },
+  { text: '[  OK  ] Compiling 3 years of experience...', cls: 'white' },
+  { text: '[ WARN ] Warning: high ambition detected', cls: 'warn' },
+  { text: '[  OK  ] Memory layer online...', cls: 'white' },
+  { text: '[  OK  ] Agent subsystem ready...', cls: 'white' },
+  { text: '──────────────────────────────────────', cls: 'dim' },
+  { text: 'System ready. Welcome.', cls: '' },
+];
+
+function runBoot(onDone) {
+  const container = document.getElementById('boot-lines');
+  let i = 0;
+  function next() {
+    if (i >= bootLines.length) {
+      setTimeout(() => {
+        document.getElementById('boot-screen').classList.add('fade-out');
+        setTimeout(() => {
+          document.getElementById('boot-screen').style.display = 'none';
+          onDone();
+        }, 600);
+      }, 700);
+      return;
+    }
+    const line = document.createElement('div');
+    line.className = 'boot-line ' + (bootLines[i].cls || '');
+    line.style.animationDelay = '0s';
+    line.textContent = bootLines[i].text;
+    container.appendChild(line);
+    i++;
+    setTimeout(next, 80 + Math.random() * 60);
+  }
+  next();
+}
+
+if (TWEAK_DEFAULTS.landing === 'boot') {
+  window.__boot_done = false;
+  runBoot(() => { window.__boot_done = true; window.__portfolio_tweaks_listeners.forEach(fn => fn({...window.__portfolio_tweaks})); });
+} else {
+  document.getElementById('boot-screen').style.display = 'none';
+  window.__boot_done = true;
+}
+</script>
+</body>
+</html>
